@@ -10,11 +10,8 @@ from ipo_firebase_data import save_gmp_history, load_ipo_gmp_history
 
 load_dotenv()
 
-GMP_API_URL = "https://ipocentral.in/wp-json/ipo-gmp/v1/data"
 GMP_UI_URL = 'https://www.ipoguru.in/live-ipo-gmp'
 GMP_THRESHOLD = 20.0
-GMP_HISTORY_FILE = "gmp_history.json"
-ALERT_HISTORY_FILE = "sent_alerts.json"
 
 IS_DEBUG = os.getenv("IS_DEBUG", "false").lower() in ("1", "true", "yes")
 IS_MOCK = os.getenv("IS_MOCK", "false").lower() in ("1", "true", "yes")
@@ -37,29 +34,6 @@ def parse_date(date_str):
     return datetime.fromisoformat(date_str[:10]).date()
 
 
-def load_alert_history():
-    if not os.path.exists(ALERT_HISTORY_FILE):
-        return {}
-    with open(ALERT_HISTORY_FILE, "r") as f:
-        return json.load(f)
-
-
-def save_alert_history(history):
-    with open(ALERT_HISTORY_FILE, "w") as f:
-        json.dump(history, f, indent=2)
-
-def load_gmp_history():
-    if not os.path.exists(GMP_HISTORY_FILE):
-        return {}
-
-    try:
-        with open(GMP_HISTORY_FILE, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except (json.JSONDecodeError, OSError) as e:
-        print(f"[WARN] Failed to load GMP history: {e}")
-        return {}
-
-
 def save_gmp_history_data(ipo_list):
     for ipo in ipo_list:
         company = ipo.get("company_short_name", "").strip().replace(" ", "_")
@@ -70,7 +44,7 @@ def save_gmp_history_data(ipo_list):
         gmp_percent = float(ipo.get("gmp_percent_calc", 0))
         observation_date = datetime.now(timezone.utc).date().isoformat()
         save_gmp_history(company, observation_date, gmp_amount, gmp_percent)
-        #add gmp history to ipo object for telegram message
+        # Add GMP history to the IPO object for the Telegram message.
         ipo["gmp_history"] = load_ipo_gmp_history(company)
 
 
@@ -81,12 +55,8 @@ def normalize_gmp_payload(payload):
             return payload["ipoList"]
 
         normalized = []
-        for section_key in ("MB", "SME"):
-            section = payload.get(section_key)
-            if section_key == "SME":
-                continue  # Skip SME section for now:
-            if not isinstance(section, list):
-                continue
+        section = payload.get("MB")
+        if isinstance(section, list):
             for item in section:
                 if not isinstance(item, dict):
                     continue
@@ -151,17 +121,6 @@ def fetch_gmp_data():
         except Exception as e:
             print(f"[ERROR] Failed to read mockdata.json: {e}")
             return []
-    # try:
-    #     response = fetch_url(GMP_API_URL, timeout=20)
-    #     data = response.json()
-    #     if data:
-    #         normalized = normalize_gmp_payload(data)
-    #         if normalized:
-    #             return normalized
-    #     print("[WARN] GMP API returned no normalized IPOs, falling back to UI HTML parser")
-    # except Exception as e:
-    #     print(f"[ERROR] Failed to fetch GMP data: {e}")
-
     html = fetch_gmp_from_ui_url()
     if html:
         return parse_gmp_html_to_json(html)
@@ -395,9 +354,7 @@ def categorise_ipos(ipos):
 
 def sort_by_priority(ipos):
     def score(ipo):
-        gmp = float(ipo.get("gmp_percent_calc", 0))
-        trending_bonus = 0.0
-        return trending_bonus + gmp
+        return float(ipo.get("gmp_percent_calc", 0))
 
     return sorted(ipos, key=score, reverse=True)
 
@@ -409,7 +366,6 @@ def main():
 
     if not is_weekday_ist() and not IS_DEBUG:
         print("[INFO] Weekend. Exiting.")
-        #return
 
     ipo_list = fetch_gmp_data()
     print(f"[INFO] Fetched {len(ipo_list)} IPOs from GMP API")
