@@ -6,14 +6,13 @@ import requests
 from datetime import datetime, date, timedelta, timezone
 from dotenv import load_dotenv
 from telegram_alert import send_telegram_message, format_telegram_message
+from ipo_firebase_data import save_gmp_history, load_ipo_gmp_history
 
 load_dotenv()
 
-GMP_API_URL = "https://ipocentral.in/wp-json/ipo-gmp/v1/data"
 GMP_UI_URL = 'https://www.ipoguru.in/live-ipo-gmp'
 GMP_THRESHOLD = 20.0
 
-ALERT_HISTORY_FILE = "sent_alerts.json"
 IS_DEBUG = os.getenv("IS_DEBUG", "false").lower() in ("1", "true", "yes")
 IS_MOCK = os.getenv("IS_MOCK", "false").lower() in ("1", "true", "yes")
 REQUEST_HEADERS = {
@@ -35,16 +34,19 @@ def parse_date(date_str):
     return datetime.fromisoformat(date_str[:10]).date()
 
 
-def load_alert_history():
-    if not os.path.exists(ALERT_HISTORY_FILE):
-        return {}
-    with open(ALERT_HISTORY_FILE, "r") as f:
-        return json.load(f)
+def save_gmp_history_data(ipo_list):
+    for ipo in ipo_list:
+        company = ipo.get("company_short_name", "").strip().replace(" ", "_")
+        if not company:
+            continue
 
+        gmp_amount = ipo.get("gmp", "")
+        gmp_percent = float(ipo.get("gmp_percent_calc", 0))
+        observation_date = datetime.now(timezone.utc).date().isoformat()
+        save_gmp_history(company, observation_date, gmp_amount, gmp_percent)
+        # Add GMP history to the IPO object for the Telegram message.
+        ipo["gmp_history"] = load_ipo_gmp_history(company)
 
-def save_alert_history(history):
-    with open(ALERT_HISTORY_FILE, "w") as f:
-        json.dump(history, f, indent=2)
 
 
 def normalize_gmp_payload(payload):
@@ -53,12 +55,8 @@ def normalize_gmp_payload(payload):
             return payload["ipoList"]
 
         normalized = []
-        for section_key in ("MB", "SME"):
-            section = payload.get(section_key)
-            if section_key == "SME":
-                continue  # Skip SME section for now:
-            if not isinstance(section, list):
-                continue
+        section = payload.get("MB")
+        if isinstance(section, list):
             for item in section:
                 if not isinstance(item, dict):
                     continue
@@ -123,17 +121,6 @@ def fetch_gmp_data():
         except Exception as e:
             print(f"[ERROR] Failed to read mockdata.json: {e}")
             return []
-    try:
-        response = fetch_url(GMP_API_URL, timeout=20)
-        data = response.json()
-        if data:
-            normalized = normalize_gmp_payload(data)
-            if normalized:
-                return normalized
-        print("[WARN] GMP API returned no normalized IPOs, falling back to UI HTML parser")
-    except Exception as e:
-        print(f"[ERROR] Failed to fetch GMP data: {e}")
-
     html = fetch_gmp_from_ui_url()
     if html:
         return parse_gmp_html_to_json(html)
@@ -365,11 +352,9 @@ def categorise_ipos(ipos):
     return categories
 
 
-def sort_by_priority(ipos, history):
+def sort_by_priority(ipos):
     def score(ipo):
-        gmp = float(ipo.get("gmp_percent_calc", 0))
-        trending_bonus = 0.0
-        return trending_bonus + gmp
+        return float(ipo.get("gmp_percent_calc", 0))
 
     return sorted(ipos, key=score, reverse=True)
 
@@ -381,12 +366,9 @@ def main():
 
     if not is_weekday_ist() and not IS_DEBUG:
         print("[INFO] Weekend. Exiting.")
-        #return
 
     ipo_list = fetch_gmp_data()
     print(f"[INFO] Fetched {len(ipo_list)} IPOs from GMP API")
-    history = load_alert_history()
-    print(f"[INFO] Loaded {len(history)} entries from alert history")
 
     eligible = []
 
@@ -403,21 +385,17 @@ def main():
         print("[INFO] No qualifying IPOs today.")
         return
 
+
+    save_gmp_history_data(eligible)
+
     categories = categorise_ipos(eligible)
 
     for key in categories:
-        categories[key] = sort_by_priority(categories[key], history)
+        categories[key] = sort_by_priority(categories[key])
 
-    message = format_telegram_message(categories, history)
+    message = format_telegram_message(categories)
 
     if send_telegram_message(message):
-        today = datetime.now(timezone.utc).date().isoformat()
-        for ipo in eligible:
-            history[ipo["company_short_name"]] = {
-                "last_alert_date": today,
-                "last_gmp_percent": float(ipo.get("gmp_percent_calc", 0))
-            }
-        save_alert_history(history)
         print("✅ Telegram alert sent")
     else:
         print("❌ Telegram send failed")

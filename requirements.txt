@@ -1,3 +1,4 @@
 google-genai
 python-dotenv
+firebase_admin
 requests>=2.31.0

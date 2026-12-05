@@ -53,7 +53,7 @@ def format_short_date(date_str: str) -> str:
             return date_str
 
 
-def format_telegram_message(categories, history):
+def format_telegram_message(categories):
     today = datetime.now(timezone.utc).strftime("%d %b %Y")
 
     msg = (
@@ -70,26 +70,18 @@ def format_telegram_message(categories, history):
         for index, ipo in enumerate(ipos,1):
             name = ipo["company_short_name"]
             gmp = float(ipo.get("gmp_percent_calc", 0))
-            #badge = get_gmp_badge(gmp)
 
-            # ---- GMP variation logic ----
-            variation_text = ""
-            if name in history:
-                prev_entry = history[name]
-                last_gmp = prev_entry.get("last_gmp_percent")
-                if last_gmp is None:
-                    variation_text = f"Yesterday → Today GMP: N/A → {gmp:.1f}%"
-                else:
-                    last_gmp = float(last_gmp)
-                    diff = round(gmp - last_gmp, 1)
-                    if diff > 0:
-                        variation_text = f"Yesterday → Today GMP: {last_gmp:.1f}% → {gmp:.1f}%"
-                    elif diff < 0:
-                        variation_text = f"Yesterday → Today GMP: {last_gmp:.1f}% → {gmp:.1f}%"
-                    else:
-                        variation_text = f"Yesterday → Today GMP: {last_gmp:.1f}% → {gmp:.1f}%"
+            # ---- GMP  histroy variation logic ----            
+            historyValues = ipo.get("gmp_history", [])
+
+            variation_text = " → ".join([f"{v:.1f}" for v in historyValues])
+            if not variation_text:
+                variation_text = "Day by Day: N/A "
+            elif len(historyValues) > 3:
+                variation_text = "Day by Day: \n  " + variation_text
             else:
-                variation_text = f"Yesterday → Today GMP: N/A → {gmp:.1f}%"
+                variation_text = "Day by Day: " + variation_text
+                
 
             link = ipo.get("url") or ipo.get("link") or ipo.get("ipo_url")
             if link:
