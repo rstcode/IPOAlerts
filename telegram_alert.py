@@ -72,7 +72,7 @@ def format_telegram_message(categories):
             gmp = float(ipo.get("gmp_percent_calc", 0))
 
             # ---- GMP  histroy variation logic ----            
-            historyValues = ipo.get("gmp_history", [])
+            historyValues = ipo.get("gmp_history", [])[::-1]
 
             variation_text = " → ".join([f"{v:.1f}" for v in historyValues])
             if not variation_text:
