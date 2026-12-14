@@ -72,7 +72,7 @@ def format_telegram_message(categories, history=None):
             link_text = f'<a href="{escape(str(link), quote=True)}">info</a>' if link else ""
             msg += (
                 f"<b>{index}. {name} ({link_text})</b>\n"
-                f" {format_short_date(ipo.get('issue_open_dt'))} – {format_short_date(ipo.get('issue_end_dt'))}\n"
+                f" Date {format_short_date(ipo.get('issue_open_dt'))} – {format_short_date(ipo.get('issue_end_dt'))}\n"
                 f" GMP ₹{escape(str(ipo.get('gmp', 'N/A')))} · <b>{gmp:.1f}%</b>\n"
             )
 
