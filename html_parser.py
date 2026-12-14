@@ -210,7 +210,7 @@ def parse_recent_listing_html(html: str, today: date | None = None) -> list[dict
     if today is None:
         ist = timezone(timedelta(hours=5, minutes=30))
         today = datetime.now(timezone.utc).astimezone(ist).date()
-        today = date(2026, 12, 10)  # Debug date: 10th December 2026
+        #today = date(2026, 12, 10)  # Debug date: 10th December 2026
         
     section_match = re.search(
         r'<section\b(?=[^>]*\bid=["\']recent["\'])[^>]*>(.*?)</section>',
