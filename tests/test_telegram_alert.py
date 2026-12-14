@@ -29,6 +29,30 @@ class FormatTelegramMessageTests(unittest.TestCase):
         self.assertIn("+2.0%", message)
         self.assertIn("https://example.com/ipo", message)
 
+    def test_includes_listing_details_for_tracked_ipo(self):
+        categories = {
+            "last_day": [],
+            "open_now": [],
+            "upcoming": [],
+            "today_listings": [
+                {
+                    "company_short_name": "Example IPO",
+                    "listed_on": "2026-12-11",
+                    "ipo_price": "250",
+                    "listing_price": "287.5",
+                    "listing_percentage": 15.0,
+                    "url": "https://example.com/ipo",
+                }
+            ],
+        }
+
+        message = format_telegram_message(categories)
+
+        self.assertIn("TODAY'S LISTINGS (Tracked IPOs)", message)
+        self.assertIn("Issue price: ₹250 | Listing price: ₹287.5", message)
+        self.assertIn("Listing gain: <b>+15.00%</b>", message)
+        self.assertIn("https://example.com/ipo", message)
+
 
 if __name__ == "__main__":
     unittest.main()

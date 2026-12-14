@@ -56,10 +56,9 @@ def format_short_date(date_str: str) -> str:
 def format_telegram_message(categories):
     today = datetime.now(timezone.utc).strftime("%d %b %Y")
 
-    msg = (
-        "🚀 <b>High GMP IPO Alert</b>\n"
-        f"📅 <b>{today}</b>\n\n"
-    )
+    msg = f"🚀 <b>High GMP IPO Alert</b>({today})\n\n"        
+        #f"📅 <b>{today}</b>\n\n"
+    
 
     def render(title, ipos):
         nonlocal msg
@@ -100,6 +99,18 @@ def format_telegram_message(categories):
     render("🔴 LAST DAY (Closes Today)", categories["last_day"])
     render("🟢 OPEN NOW", categories["open_now"])
     render("🟡 UPCOMING (Next 7 Days)", categories["upcoming"])
+
+    listed_ipos = categories.get("today_listings", [])
+    if listed_ipos:
+        msg += "<b>   TODAY'S LISTINGS:</b>\n"
+        for index, ipo in enumerate(listed_ipos, 1):
+            listing_percentage = float(ipo["listing_percentage"])            
+            msg += (
+                f"<b>   {ipo['company_short_name']} :</b>\n"
+                f"• Issue price: ₹{ipo.get('ipo_price')} | Listing price: ₹{ipo.get('listing_price')}\n"
+                f"• Listing gain: <b>{listing_percentage:+.2f}%</b>\n\n"
+            )
+
     msg += ("\t<b>Note:</b> Double check before making any investment decisions.      <i>   -rstcode.</i>\n")
 
     return msg

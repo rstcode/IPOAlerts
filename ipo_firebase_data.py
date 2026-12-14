@@ -49,6 +49,12 @@ def get_gmp_history(ipo_key):
     )
     return ref.get() or {}
 
+
+def get_saved_ipo_keys():
+    initialize_firebase()
+    return list((db.reference("gmp_history").get() or {}).keys())
+
+
 def load_ipo_gmp_history(ipo_key):    
     history = get_gmp_history(ipo_key)
     # get recent top 6 records
