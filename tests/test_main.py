@@ -1,6 +1,7 @@
 import unittest
 
-from main import normalize_gmp_payload
+from html_parser import normalize_gmp_payload
+from main import filter_saved_ipo_listings
 
 
 class NormalizeGmpPayloadTests(unittest.TestCase):
@@ -42,6 +43,18 @@ class NormalizeGmpPayloadTests(unittest.TestCase):
         self.assertEqual(parsed[0]["issue_end_dt"].startswith("2026"), False)
         self.assertEqual(parsed[1]["company_short_name"], "Optimystix Entertainment")
         self.assertEqual(parsed[1]["gmp_percent_calc"], "4")
+
+
+class FilterSavedIpoListingsTests(unittest.TestCase):
+    def test_only_returns_listings_matching_saved_ipo_names(self):
+        listings = [
+            {"company_short_name": "M.K.Sons Fine Jewels"},
+            {"company_short_name": "Another Company"},
+        ]
+
+        matched = filter_saved_ipo_listings(listings, ["M_K_Sons_Fine_Jewels"])
+
+        self.assertEqual(matched, [listings[0]])
 
 
 if __name__ == "__main__":

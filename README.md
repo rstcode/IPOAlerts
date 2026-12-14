@@ -9,6 +9,7 @@ A Python project that fetches Indian IPO GMP data, filters high-potential IPOs, 
   - closing today
   - open now
   - upcoming in the next 7 days
+- Includes listing prices and calculated gains for saved IPOs listed today
 - Sends a formatted Telegram message
 - Saves previous alert values in sent_alerts.json for comparison
 
@@ -40,7 +41,8 @@ python main.py
 ```
 
 ## Project files
-- main.py: fetches data, filters IPOs, and sends alerts
+- main.py: fetches GMP and listing data, filters tracked IPOs, and sends alerts
+- html_parser.py: parses and normalizes IPO GMP and recent listing data
 - telegram_alert.py: formats and sends the Telegram message
 - sent_alerts.json: stores prior alert GMP values for comparison
 - tests/: basic regression tests

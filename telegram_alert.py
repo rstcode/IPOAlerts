@@ -1,7 +1,8 @@
 import os
 import re
 import requests
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from html import escape
 
 # ------------------ Telegram Sender ------------------
 
@@ -53,56 +54,57 @@ def format_short_date(date_str: str) -> str:
             return date_str
 
 
-def format_telegram_message(categories):
-    today = datetime.now(timezone.utc).strftime("%d %b %Y")
-
-    msg = (
-        "🚀 <b>High GMP IPO Alert</b>\n"
-        f"📅 <b>{today}</b>\n\n"
-    )
+def format_telegram_message(categories, history=None):
+    ist = timezone(timedelta(hours=5, minutes=30))
+    today = datetime.now(timezone.utc).astimezone(ist).strftime("%d %b %Y")
+    msg = f"🚀 <b>IPO Alert</b> · {today}\n\n"
 
     def render(title, ipos):
         nonlocal msg
         if not ipos:
             return
 
-        msg += f"<b>{title}:</b>\n"
-        for index, ipo in enumerate(ipos,1):
-            name = ipo["company_short_name"]
+        msg += f"{title}\n"
+        for index, ipo in enumerate(ipos, 1):
+            name = escape(str(ipo["company_short_name"]))
             gmp = float(ipo.get("gmp_percent_calc", 0))
-
-            # ---- GMP  histroy variation logic ----            
-            historyValues = ipo.get("gmp_history", [])[::-1]
-
-            variation_text = " → ".join([f"{v:.1f}" for v in historyValues])
-            if not variation_text:
-                variation_text = "Day by Day: N/A "
-            elif len(historyValues) > 3:
-                variation_text = "Day by Day: \n  " + variation_text
-            else:
-                variation_text = "Day by Day: " + variation_text
-                
-
             link = ipo.get("url") or ipo.get("link") or ipo.get("ipo_url")
-            if link:
-                link_text = f"\n• Link: <a href=\"{link}\">IPO Info</a>"
-            else:
-                link_text = ""
-
+            link_text = f'<a href="{escape(str(link), quote=True)}">info</a>' if link else ""
             msg += (
-                f"<b>{index}). {name}</b>\n"
-                f"• Open: {format_short_date(ipo.get('issue_open_dt'))}\n"
-                f"• Close: {format_short_date(ipo.get('issue_end_dt'))}\n"
-                f"• GMP: <b>{gmp}%</b> | ₹{ipo.get('gmp')}\n"
-                f"• {variation_text}{link_text}\n\n"
+                f"<b>{index}. {name} ({link_text})</b>\n"
+                f" {format_short_date(ipo.get('issue_open_dt'))} – {format_short_date(ipo.get('issue_end_dt'))}\n"
+                f" GMP ₹{escape(str(ipo.get('gmp', 'N/A')))} · <b>{gmp:.1f}%</b>\n"
             )
 
-    render("🔴 LAST DAY (Closes Today)", categories["last_day"])
-    render("🟢 OPEN NOW", categories["open_now"])
-    render("🟡 UPCOMING (Next 7 Days)", categories["upcoming"])
-    msg += ("\t<b>Note:</b> Double check before making any investment decisions.      <i>   -rstcode.</i>\n")
+            previous = (history or {}).get(ipo["company_short_name"], {}).get("last_gmp_percent")
+            if previous is not None:
+                previous = float(previous)
+                msg += f"📊 Yesterday → Today GMP: {previous:.1f}% → {gmp:.1f}% ({gmp - previous:+.1f}%)\n"
+            else:
+                history_values = [float(value) for value in ipo.get("gmp_history", []) if value is not None]
+                if history_values:
+                    trend = " → ".join(f"{value:.1f}%" for value in reversed(history_values[:3]))
+                    msg += f" GMP trend: {trend}\n\n"
 
-    return msg
+
+    render("🔴 <b>Closing today</b>", categories.get("last_day", []))
+    render("🟢 <b>Open now</b>", categories.get("open_now", []))
+    render("🟡 <b>Upcoming · next 7 days</b>", categories.get("upcoming", []))
+
+    listed_ipos = categories.get("today_listings", [])
+    if listed_ipos:
+        msg += f"<b>Listed today:</b>\n"
+        for index, ipo in enumerate(listed_ipos, 1):
+            name = escape(str(ipo["company_short_name"]))
+            listing_percentage = float(ipo["listing_percentage"])
+            issue_price = escape(str(ipo.get("ipo_price", "N/A")))
+            listing_price = escape(str(ipo.get("listing_price", "N/A")))            
+            msg += (
+                f"<b>{name}</b> \n"
+                f"₹{issue_price} → ₹{listing_price} · (<b>{listing_percentage:+.2f}%</b>)\n\n"
+            )
+
+    return msg + "⚠️ <i>Verify before investing. -rstcode</i>"
 
 
 def format_applicant_results_message(results, ipo_name: str) -> str:
