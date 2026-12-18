@@ -93,14 +93,16 @@ def format_telegram_message(categories, history=None):
 
     listed_ipos = categories.get("today_listings", [])
     if listed_ipos:
-        msg += f"<b>Listed today:</b>\n"
+        msg += f"<b>Listed yesterday ({len(listed_ipos)}):</b>\n"
         for index, ipo in enumerate(listed_ipos, 1):
             name = escape(str(ipo["company_short_name"]))
             listing_percentage = float(ipo["listing_percentage"])
             issue_price = escape(str(ipo.get("ipo_price", "N/A")))
-            listing_price = escape(str(ipo.get("listing_price", "N/A")))            
+            listing_price = escape(str(ipo.get("listing_price", "N/A")))
+            link = ipo.get("url")
+            link_text = f' <a href="{escape(str(link), quote=True)}">info</a>' if link else ""
             msg += (
-                f"<b>{name}</b> \n"
+                f"<b>{name}</b>{link_text} \n"
                 f"₹{issue_price} → ₹{listing_price} · (<b>{listing_percentage:+.2f}%</b>)\n\n"
             )
 

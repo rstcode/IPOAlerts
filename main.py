@@ -207,9 +207,9 @@ def main():
 
     try:
         listing_ipos = fetch_saved_ipo_listings()
-        print(f"[INFO] Found {len(listing_ipos)} IPOs listed today in saved history")
+        print(f"[INFO] Found {len(listing_ipos)} IPOs listed yesterday in saved history")
     except (requests.RequestException, RuntimeError, ValueError) as exc:
-        print(f"[WARN] Failed to fetch today's IPO listings: {exc}")
+        print(f"[WARN] Failed to fetch yesterday's IPO listings: {exc}")
         listing_ipos = []
     categories["today_listings"] = listing_ipos
 
