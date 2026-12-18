@@ -72,12 +72,12 @@ class ParseRecentListingHtmlTests(unittest.TestCase):
         parsed = parse_recent_listing_html(html, today=date(2026, 12, 11))
 
         self.assertEqual(len(parsed), 1)
-        self.assertEqual(parsed[0]["company_short_name"], "Example")
-        self.assertEqual(parsed[0]["listed_on"], "2026-12-11")
-        self.assertEqual(parsed[0]["ipo_price"], "250")
-        self.assertEqual(parsed[0]["listing_price"], "200")
-        self.assertEqual(parsed[0]["listing_percentage"], -20.0)
-        self.assertEqual(parsed[0]["url"], "https://example.com/ipo")
+        self.assertEqual(parsed[0]["company_short_name"], "Older")
+        self.assertEqual(parsed[0]["listed_on"], "2026-12-10")
+        self.assertEqual(parsed[0]["ipo_price"], "100")
+        self.assertEqual(parsed[0]["listing_price"], "120")
+        self.assertEqual(parsed[0]["listing_percentage"], 20.0)
+        self.assertEqual(parsed[0]["url"], "https://example.com/older")
 
 
 if __name__ == "__main__":

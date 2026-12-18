@@ -48,7 +48,7 @@ class FormatTelegramMessageTests(unittest.TestCase):
 
         message = format_telegram_message(categories)
 
-        self.assertIn("Listed today (1)", message)
+        self.assertIn("Listed yesterday", message)
         self.assertIn("₹250 → ₹287.5", message)
         self.assertIn("+15.00%", message)
         self.assertIn("https://example.com/ipo", message)

@@ -211,6 +211,8 @@ def parse_recent_listing_html(html: str, today: date | None = None) -> list[dict
         ist = timezone(timedelta(hours=5, minutes=30))
         today = datetime.now(timezone.utc).astimezone(ist).date()
         #today = date(2026, 12, 10)  # Debug date: 10th December 2026
+
+    yesterday = today - timedelta(days=1)
         
     section_match = re.search(
         r'<section\b(?=[^>]*\bid=["\']recent["\'])[^>]*>(.*?)</section>',
@@ -251,7 +253,7 @@ def parse_recent_listing_html(html: str, today: date | None = None) -> list[dict
         if not date_match:
             raise ValueError(f"Recent listing row is missing its listing date: {company}")
         listed_on = date_match.group(1)
-        if listed_on != today.isoformat():
+        if listed_on != yesterday.isoformat():
             continue
 
         issue_price = _parse_amount(_extract_text(cells["Issue price"]))
